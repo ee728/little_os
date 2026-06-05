@@ -64,5 +64,8 @@ void schedule(void)
 
 void sched_yield(void)
 {
+	struct task_info *self = current_task();
+	if (self && self->state == THREAD_RUNNING)
+		self->state = THREAD_READY;
 	schedule();
 }
