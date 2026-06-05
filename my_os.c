@@ -5,6 +5,7 @@
 
  #include "riscv32_os.h"
  #include "pthread.h"
+ #include "sched.h"
 
 
 size_t strlen(const char *s)
@@ -32,16 +33,18 @@ void *test_thread(void *arg)
 int main()
 {
 	struct task_info *task;
-	unsigned long *saved_sp = NULL;
+
+	sched_init();
 
 	printf("sp = 0x%x\n", (unsigned int)*current_sp);
 
 	if (pthread_create(&task, 1024, NULL, test_thread) == 0) {
-		printf("main: created thread tid=%d, sp=0x%x\n",
-		       task->tid, (unsigned int)task->sp);
-		ctx_switch(&saved_sp, task->sp);
+		printf("main: created thread tid=%d\n", task->tid);
 	}
 
-	printf("main: back from thread switch\n");
+	/* The scheduler takes over from here */
+	schedule();
+
+	printf("main: should not reach\n");
 	while (1);
 }

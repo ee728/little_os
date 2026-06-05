@@ -1,5 +1,6 @@
 #include <string.h>
 #include <stdlib.h>
+#include "sched.h"
 #include "pthread.h"
 
 static unsigned int next_tid = 1;
@@ -26,21 +27,6 @@ void thread_stack_init(struct task_info *task, thread_func_t entry, void *arg)
 }
 
 
-void pthread_exit(void *retval)
-{
-	struct task_info *self = current_task();
-	if (!self)
-		goto halt;
-
-	self->state = THREAD_EXITED;
-	self->retval = retval;
-
-	if (self->mem_base)
-		free(self->mem_base);
-
-halt:
-	while (1);
-}
 int pthread_create(struct task_info **task_new, unsigned int stack_size,
                    void *arg, thread_func_t entry)
 {
@@ -69,6 +55,24 @@ int pthread_create(struct task_info **task_new, unsigned int stack_size,
 
 	thread_stack_init(task, entry, arg);
 
+	/* Add to the active scheduler */
+	if (scheduler)
+		scheduler->add_task(task);
+
 	*task_new = task;
 	return 0;
+}
+void pthread_exit(void *retval)
+{
+	struct task_info *self = current_task();
+	if (!self)
+		while (1);
+
+	self->state = THREAD_EXITED;
+	self->retval = retval;
+
+	/* TODO: defer free after ctx_switch (reaper / idle thread) */
+
+	schedule();
+	while (1);  /* not reached */
 }
