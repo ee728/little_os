@@ -34,7 +34,7 @@ int main()
 {
 	struct task_info *task;
 
-	sched_init();
+	sched_init(SCHED_ALGO_FIFO);
 
 	printf("sp = 0x%x\n", (unsigned int)*current_sp);
 
