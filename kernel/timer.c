@@ -17,10 +17,9 @@ struct task_info *trap_handler_c(struct task_info *current)
     if (mcause == 0x80000007) {
         *CLINT_MTIMECMP = *CLINT_MTIME + TIME_SLICE;
 
-        if (current && current->state == THREAD_RUNNING) {
+        /* Mark current as READY — fifo_schedule will re-enqueue it */
+        if (current && current->state == THREAD_RUNNING)
             current->state = THREAD_READY;
-            scheduler->add_task(current);
-        }
 
         struct schedule_result res = scheduler->schedule(current);
         if (!res.next) while (1);
