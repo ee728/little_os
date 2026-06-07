@@ -20,8 +20,7 @@ void sched_init(enum sched_algorithm algo)
 		scheduler = &fifo_ops;
 		break;
 	case SCHED_ALGO_RR:
-		/* TODO: implement RR scheduler */
-		scheduler = &fifo_ops;  /* fallback to FIFO as default */
+		scheduler = &fifo_ops;  /* RR uses same 8-level queue for now */
 		break;
 	}
 	scheduler->init();
@@ -41,6 +40,23 @@ void sched_init(enum sched_algorithm algo)
 		thread_stack_init(idle_task, idle_thread_fn, NULL);
 		scheduler->add_task(idle_task);
 	}
+
+	if (algo == SCHED_ALGO_RR) {
+		/* Initialize CLINT timer */
+		timer_init();
+
+		/* Set mtvec to trap_entry */
+		__asm__ volatile("la t0, trap_entry\n\tcsrw mtvec, t0");
+
+		/* Enable machine timer interrupt (MTIE, bit 7 in mie) */
+		unsigned long mie_val;
+		__asm__ volatile("csrr %0, mie" : "=r"(mie_val));
+		mie_val |= (1 << 7);
+		__asm__ volatile("csrw mie, %0" :: "r"(mie_val));
+
+		/* NOTE: mstatus.MIE is NOT enabled here.
+		 * The first thread's mret (via trap_start) will enable it. */
+	}
 }
 
 void schedule(void)
@@ -53,11 +69,18 @@ void schedule(void)
 	}
 
 	if (res.next != prev) {
-		if (prev) {
+		if (prev == NULL) {
+			/* First thread start via mret-based trap_start */
+			__asm__ volatile("mv tp, %0" :: "r"(res.next));
+			trap_start(res.next);
+			/* never reaches here */
+		} else if (scheduler == &fifo_ops) {
+			/* Cooperative context switch */
 			ctx_switch(&prev->sp, res.next->sp);
 		} else {
-			unsigned long *dummy = 0;
-			ctx_switch(&dummy, res.next->sp);
+			/* sched_yield in RR mode should not call schedule() directly.
+			 * If we reach here, spin-wait for timer tick. */
+			while (1) __asm__ volatile("wfi");
 		}
 	}
 }
@@ -65,7 +88,15 @@ void schedule(void)
 void sched_yield(void)
 {
 	struct task_info *self = current_task();
-	if (self && self->state == THREAD_RUNNING)
+	if (self && self->state == THREAD_RUNNING) {
 		self->state = THREAD_READY;
-	schedule();
+		scheduler->add_task(self);
+	}
+
+	if (scheduler == &fifo_ops) {
+		schedule();
+	} else {
+		/* RR mode: wait for the next timer tick to reschedule */
+		__asm__ volatile("wfi");
+	}
 }

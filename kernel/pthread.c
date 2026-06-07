@@ -7,25 +7,21 @@ static unsigned int next_tid = 1;
 
 void thread_stack_init(struct task_info *task, thread_func_t entry, void *arg)
 {
-	/* SP points to the top of the stack, then offset by 128 bytes for the save frame */
 	unsigned long *sp = (unsigned long *)((unsigned char *)task + sizeof(struct task_info)
 					      + task->stack_size);
-	sp -= 32;  /* 128 / sizeof(unsigned long) = 32 */
+	sp -= 34;  /* 136 / sizeof(unsigned long) = 34 */
 
-	/* Zero the save frame */
-	memset(sp, 0, 128);
+	memset(sp, 0, 136);
 
-	/* Set ra = entry function, a0 = argument */
-	sp[0] = (unsigned long)entry;   /* offset 0: ra */
-	sp[8] = (unsigned long)arg;     /* offset 32: a0 */
-
-	/* Set sp restore value (offset 120) so final sp lands at stack top */
-	sp[30] = (unsigned long)sp;     /* after RESTORE + addi sp,sp,128 → sp = stack_top */
-	sp[29] = (unsigned long)task;	/* offset 116: tp */
+	sp[0] = (unsigned long)entry;    /* offset 0:   ra */
+	sp[8] = (unsigned long)arg;      /* offset 32:  a0 */
+	sp[30] = (unsigned long)sp;      /* offset 120: sp self */
+	sp[29] = (unsigned long)task;    /* offset 116: tp */
+	sp[31] = (unsigned long)entry;   /* offset 124: mepc = entry function */
+	sp[32] = 0x1880;                 /* offset 128: mstatus (MIE=0, MPIE=1, MPP=11) */
 
 	task->sp = sp;
 }
-
 
 int pthread_create(struct task_info **task_new, unsigned int stack_size,
                    void *arg, thread_func_t entry)
@@ -55,13 +51,13 @@ int pthread_create(struct task_info **task_new, unsigned int stack_size,
 
 	thread_stack_init(task, entry, arg);
 
-	/* Add to the active scheduler */
 	if (scheduler)
 		scheduler->add_task(task);
 
 	*task_new = task;
 	return 0;
 }
+
 void pthread_exit(void *retval)
 {
 	struct task_info *self = current_task();
@@ -71,8 +67,6 @@ void pthread_exit(void *retval)
 	self->state = THREAD_EXITED;
 	self->retval = retval;
 
-	/* TODO: defer free after ctx_switch (reaper / idle thread) */
-
 	schedule();
-	while (1);  /* not reached */
+	while (1);
 }

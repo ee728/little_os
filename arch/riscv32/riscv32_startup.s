@@ -80,22 +80,19 @@ _end:
 
 
 ctx_start:
-    addi sp,sp,-128
+    addi sp,sp,-136
     SAVE_ALL_REGISTERS
     sw sp,0(a0)
     mv sp,a1
     RESTORE_ALL_REGISTERS
-    addi sp,sp,128
+    addi sp,sp,136
     ret
 
 ctx_switch:
-    addi sp,sp,-128
+    addi sp,sp,-136
     SAVE_ALL_REGISTERS
     sw sp,0(a0)
     mv sp,a1
     RESTORE_ALL_REGISTERS
-    addi sp,sp,128
+    addi sp,sp,136
     ret
-
-
-
