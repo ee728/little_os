@@ -2,7 +2,7 @@
 # All rights reserved.
 
 # 工具链定义
-QEMU        	= tool_chain/xpack-qemu-riscv-8.2.2-1/bin/qemu-system-riscv32
+QEMU        	= qemu-system-riscv32
 RISCV_CC    	= tool_chain/xpack-riscv-none-elf-gcc-14.2.0-3/bin/riscv-none-elf-gcc
 OBJDUMP     	= tool_chain/xpack-riscv-none-elf-gcc-14.2.0-3/bin/riscv-none-elf-objdump
 OBJCOPY     	= tool_chain/xpack-riscv-none-elf-gcc-14.2.0-3/bin/riscv-none-elf-objcopy
