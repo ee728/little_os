@@ -8,7 +8,7 @@ const struct sched_ops *scheduler = NULL;
 static void *idle_thread_fn(void *arg)
 {
 	while (1)
-		__asm__ volatile("wfi");
+		wait_for_interrupt();
 }
 
 void sched_init(enum sched_algorithm algo)
@@ -43,32 +43,31 @@ void sched_init(enum sched_algorithm algo)
 
 	if (algo == SCHED_ALGO_RR) {
 		timer_init();
-
-		__asm__ volatile("la t0, trap_entry\n\tcsrw mtvec, t0");
-
-		unsigned long mie_val;
-		__asm__ volatile("csrr %0, mie" : "=r"(mie_val));
-		mie_val |= (1 << 7);
-		__asm__ volatile("csrw mie, %0" :: "r"(mie_val));
+		write_csr_mtvec((unsigned long)trap_entry);
+		write_csr_mie(read_csr_mie() | (1 << 7));
 	}
 }
 
 void schedule(void)
 {
+	unsigned long flags = intr_disable();
+
 	struct task_info *prev = current_task();
 	struct schedule_result res = scheduler->schedule(prev);
 
 	if (!res.next) while (1);
 
-	if (res.next != prev) {
-		if (prev == NULL) {
-			__asm__ volatile("mv tp, %0" :: "r"(res.next));
-			trap_start(res.next);
-		} else if (scheduler == &fifo_ops) {
-			ctx_switch(&prev->sp, res.next->sp);
-		} else {
-			while (1) __asm__ volatile("wfi");
-		}
+	if (res.next == prev) {
+		intr_restore(flags);
+		return;
+	}
+
+	write_tp(res.next);
+
+	if (prev == NULL || scheduler == &fifo_ops) {
+		trap_start(res.next);
+	} else {
+		while (1) wait_for_interrupt();
 	}
 }
 
@@ -83,6 +82,7 @@ void sched_yield(void)
 	if (scheduler == &fifo_ops) {
 		schedule();
 	} else {
-		__asm__ volatile("wfi");
+		intr_enable();
+		wait_for_interrupt();
 	}
 }

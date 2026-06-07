@@ -69,6 +69,7 @@
 .endm
 
 	.global trap_entry, trap_start
+	.global intr_disable, intr_enable, intr_restore, wait_for_interrupt
 
 trap_entry:
 	addi sp, sp, -136
@@ -99,3 +100,23 @@ trap_start:
 	RESTORE_ALL_REGISTERS
 	addi sp, sp, 136
 	mret
+
+/* 关中断，返回旧的 mstatus 值（用于 restore） */
+intr_disable:
+	csrrci a0, mstatus, (1 << 3)
+	ret
+
+/* 开中断 */
+intr_enable:
+	csrsi mstatus, (1 << 3)
+	ret
+
+/* 恢复中断状态（接受 intr_disable 的返回值） */
+intr_restore:
+	csrw mstatus, a0
+	ret
+
+/* 等待中断 */
+wait_for_interrupt:
+	wfi
+	ret
