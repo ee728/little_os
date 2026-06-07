@@ -7,6 +7,7 @@
 #include "riscv32_os.h"
 #include "pthread.h"
 #include "sched.h"
+#include "sleep.h"
 
 size_t strlen(const char *s)
 {
@@ -42,9 +43,17 @@ void *test_thread2(void *arg)
 	pthread_exit(NULL);
 }
 
+void *sleep_test(void *arg)
+{
+	printf("sleep_test: will sleep 30ms...\n");
+	sleep(30);
+	printf("sleep_test: woke up!\n");
+	pthread_exit(NULL);
+}
+
 int main()
 {
-	struct task_info *t1, *t2;
+	struct task_info *t1, *t2, *t3;
 
 	sched_init(SCHED_ALGO_RR);
 
@@ -55,6 +64,9 @@ int main()
 
 	pthread_create(&t2, 1024, NULL, test_thread2);
 	printf("main: created thread2 tid=%d\n", t2->tid);
+
+	pthread_create(&t3, 1024, NULL, sleep_test);
+	printf("main: created sleep_test tid=%d\n", t3->tid);
 
 	printf("starting RR scheduler...\n");
 

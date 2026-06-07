@@ -37,6 +37,8 @@ struct task_info {
 	void *retval;
 	void *mem_base;
 	TAILQ_ENTRY(task_info) runq_link;
+	TAILQ_ENTRY(task_info) wait_link;    /* for wait queues (sleep, blocked) */
+	unsigned long wakeup_time;            /* absolute mtime for timeout wakeup, 0 = no timeout */
 };
 
 void thread_stack_init(struct task_info *task, thread_func_t entry, void *arg);

@@ -2,6 +2,7 @@
 #include "pthread.h"
 #include "sched.h"
 #include "timer.h"
+#include "sleep.h"
 #include "riscv32_os.h"
 
 void printf(const char *fmt, ...);
@@ -16,6 +17,8 @@ struct task_info *trap_handler_c(struct task_info *current)
 
     if (mcause == 0x80000007) {
         *CLINT_MTIMECMP = *CLINT_MTIME + TIME_SLICE;
+
+        sleep_timer_tick((unsigned long)*CLINT_MTIME);
 
         if (current && current->state == THREAD_RUNNING)
             current->state = THREAD_READY;
