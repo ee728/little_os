@@ -1,15 +1,12 @@
 #include <stdint.h>
 #include "pthread.h"
 #include "sched.h"
+#include "timer.h"
 
-/* printf is provided by subsystem/terminnal/terminal.c */
 void printf(const char *fmt, ...);
 
-/* CLINT memory-mapped registers (QEMU virt, single core) */
 #define CLINT_MTIMECMP  ((volatile uint64_t *)0x02004000)
 #define CLINT_MTIME     ((volatile uint64_t *)0x0200bff8)
-
-/* Time slice: 10 ms @ 10 MHz */
 #define TIME_SLICE      100000UL
 
 struct task_info *trap_handler_c(struct task_info *current)
@@ -26,19 +23,11 @@ struct task_info *trap_handler_c(struct task_info *current)
         }
 
         struct schedule_result res = scheduler->schedule(current);
-        if (!res.next) {
-            while (1);
-        }
-
+        if (!res.next) while (1);
         return res.next;
     }
 
-    printf("trap: mcause=0x%lx at mepc=0x", mcause);
-    {
-        unsigned long mepc_val;
-        __asm__ volatile("csrr %0, mepc" : "=r"(mepc_val));
-        printf("%lx\n", mepc_val);
-    }
+    printf("trap: mcause=0x%lx\n", mcause);
     while (1);
 }
 

@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "riscv32_os.h"
 #include "sched.h"
+#include "timer.h"
 
 const struct sched_ops *scheduler = NULL;
 
@@ -20,12 +21,11 @@ void sched_init(enum sched_algorithm algo)
 		scheduler = &fifo_ops;
 		break;
 	case SCHED_ALGO_RR:
-		scheduler = &fifo_ops;  /* RR uses same 8-level queue for now */
+		scheduler = &fifo_ops;
 		break;
 	}
 	scheduler->init();
 
-	/* Create idle thread (lowest priority, never exits) */
 	raw = malloc(sizeof(struct task_info) + 1024 + 1023);
 	if (raw) {
 		idle_task = (struct task_info *)THREAD_ALIGN_UP(raw, 1024);
@@ -42,20 +42,14 @@ void sched_init(enum sched_algorithm algo)
 	}
 
 	if (algo == SCHED_ALGO_RR) {
-		/* Initialize CLINT timer */
 		timer_init();
 
-		/* Set mtvec to trap_entry */
 		__asm__ volatile("la t0, trap_entry\n\tcsrw mtvec, t0");
 
-		/* Enable machine timer interrupt (MTIE, bit 7 in mie) */
 		unsigned long mie_val;
 		__asm__ volatile("csrr %0, mie" : "=r"(mie_val));
 		mie_val |= (1 << 7);
 		__asm__ volatile("csrw mie, %0" :: "r"(mie_val));
-
-		/* NOTE: mstatus.MIE is NOT enabled here.
-		 * The first thread's mret (via trap_start) will enable it. */
 	}
 }
 
@@ -64,22 +58,15 @@ void schedule(void)
 	struct task_info *prev = current_task();
 	struct schedule_result res = scheduler->schedule(prev);
 
-	if (!res.next) {
-		while (1);
-	}
+	if (!res.next) while (1);
 
 	if (res.next != prev) {
 		if (prev == NULL) {
-			/* First thread start via mret-based trap_start */
 			__asm__ volatile("mv tp, %0" :: "r"(res.next));
 			trap_start(res.next);
-			/* never reaches here */
 		} else if (scheduler == &fifo_ops) {
-			/* Cooperative context switch */
 			ctx_switch(&prev->sp, res.next->sp);
 		} else {
-			/* sched_yield in RR mode should not call schedule() directly.
-			 * If we reach here, spin-wait for timer tick. */
 			while (1) __asm__ volatile("wfi");
 		}
 	}
@@ -96,7 +83,6 @@ void sched_yield(void)
 	if (scheduler == &fifo_ops) {
 		schedule();
 	} else {
-		/* RR mode: wait for the next timer tick to reschedule */
 		__asm__ volatile("wfi");
 	}
 }

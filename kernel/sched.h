@@ -24,10 +24,6 @@ struct sched_ops {
 
 extern const struct sched_ops *scheduler;
 
-/* Timer / trap interface */
-void timer_init(void);
-struct task_info *trap_handler_c(struct task_info *current);
-
 void sched_init(enum sched_algorithm algo);
 void schedule(void);
 void sched_yield(void);
