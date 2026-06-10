@@ -1,7 +1,4 @@
-#include <string.h>
 #include <stdarg.h>
-#include <stdlib.h>
-#include <sys/queue.h>
 
  #include "riscv32_os.h"
  #include "pthread.h"
@@ -18,10 +15,6 @@ size_t strlen(const char *s)
 
 void terminal_write(const char *str, int len);
 void printf(const char *fmt, ...);
-
-
-
-
 
 void *test_thread1(void *arg)
 {
@@ -53,6 +46,7 @@ int main()
 	struct task_info *t1, *t2;
 
 	sched_init(SCHED_ALGO_FIFO);
+	__timer_init();
 
 	printf("sp = 0x%x\n", (unsigned int)*current_sp);
 

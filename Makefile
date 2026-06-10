@@ -16,7 +16,7 @@ TARGET		?= my_os
 LDS		:= arch/$(ARCH)/$(ARCH)_os.lds
 
 # 源文件目录（新增目录在此添加）
-SRC_DIRS     := . kernel driver/device driver/tty subsystem/terminnal
+SRC_DIRS     := . kernel driver/device driver/tty subsystem/terminnal arch/riscv32
 
 # C 和汇编源文件自动收集
 C_SOURCES    := $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.c))
@@ -92,8 +92,13 @@ clean:
 	@printf "  [CLEAN] Removing build artifacts\n"
 	rm -rf $(OUTDIR)
 
+# 生成 clangd 索引所需的 compile_commands.json（供 Zed / VS Code 等编辑器使用）
+compiledb:
+	@printf "  [COMPILEDB] Generating compile_commands.json\n"
+	compiledb make -B -n
+
 # 伪目标声明
-.PHONY: all clean qemu
+.PHONY: all clean qemu compiledb
 .SECONDARY: $(OBJECTS) $(ELF_FILE) $(LST_FILE)
 
 

@@ -1,10 +1,10 @@
 	.section .text.enter
-	.global _start, _end , ctx_start, ctx_switch
+	.global _start, _end , ctx_start, ctx_switch, trap_vector
 
 _start:
 	li sp, 0x80400000
     la   t0, __current_sp
-    sw   sp, 0(t0) 
+    sw   sp, 0(t0)
 	call main
 
 _end:
@@ -42,6 +42,8 @@ _end:
     sw gp,  112(sp)
     sw tp,  116(sp)
     sw sp,  120(sp)
+    csrr t0,mepc
+    sw t0, 124(sp)    /*对于中断而言需要保存这个寄存器，它保存的是进入中断前pc指针指向的位置，与mret函数配合使用*/
 .endm
 
 .macro RESTORE_ALL_REGISTERS
@@ -76,6 +78,8 @@ _end:
     lw gp,  112(sp)
     lw tp,  116(sp)
     lw sp,  120(sp)
+    lw t0,  124(sp)
+    csrw mepc,t0
 .endm
 
 
@@ -97,5 +101,17 @@ ctx_switch:
     addi sp,sp,128
     ret
 
-
-
+trap_vector:
+    addi sp,sp,-132
+    SAVE_ALL_REGISTERS
+    csrr t0, mepc
+    sw   t0, 124(sp)
+    csrr a0, mcause
+    mv   a1, sp
+    call trap_handler
+    mv   sp, a0
+    lw   t0, 124(sp)
+    csrw mepc, t0
+    RESTORE_ALL_REGISTERS
+    addi sp, sp, 132
+    mret
