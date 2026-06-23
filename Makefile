@@ -16,15 +16,15 @@ TARGET		?= my_os
 LDS		:= arch/$(ARCH)/$(ARCH)_os.lds
 
 # 源文件目录（新增目录在此添加）
-SRC_DIRS     := . kernel driver/device driver/tty subsystem/terminnal arch/riscv32
+SRC_DIRS     := . kernel driver/device driver/tty subsystem/terminnal arch/riscv32 kernel/preemptive_sched
 
 # C 和汇编源文件自动收集
 C_SOURCES    := $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.c))
 ASM_SOURCES  := $(wildcard arch/$(ARCH)/*.s)
 
 # 头文件搜索路径
-INC_DIRS     := $(SRC_DIRS) arch/$(ARCH)
-
+INC_DIRS    	:= $(SRC_DIRS) arch/$(ARCH)
+INC_DIRS		+=  include
 
 
 # 目标文件列表（带输出目录前缀）
@@ -100,6 +100,3 @@ compiledb:
 # 伪目标声明
 .PHONY: all clean qemu compiledb
 .SECONDARY: $(OBJECTS) $(ELF_FILE) $(LST_FILE)
-
-
-

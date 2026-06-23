@@ -2,24 +2,25 @@
 #define _RISCV32_OS_H_
 
 #include <sys/queue.h>
-
-#define CLINT_BASE      0x02000000UL
-#define CLINT_MTIMECMP  (CLINT_BASE + 0x4000)
-#define CLINT_MTIME     (CLINT_BASE + 0xbff8)
+#include "pthread.h"
+#include "syscall.h"
 
 #define MTIE 0x80   // bit 7
 #define MIE  0x8    // bit 3
 
-void __timer_init(void);
 
+#define REG_WRITE_HI(addr, val) *(volatile unsigned long *)(addr + 4) = (val)
+#define REG_WRITE_LO(addr, val) *(volatile unsigned long *)(addr) = (val)
 
-void ctx_switch(unsigned long ** old_sp , unsigned long * new_sp);
-void timer_init(void);
+#define REG_READ_HI(addr) *(volatile unsigned long *)(addr + 4)
+#define REG_READ_LO(addr) *(volatile unsigned long *)(addr)
 
-static volatile unsigned long *current_sp = (unsigned long *)0x801ffff0;
+extern struct task_context_ops riscv32_ops;
 
-static const void * cuurent_sp(void);
-
+unsigned long long riscv32_get_mtime(void);
+void riscv32_set_next_mtimecmp(void);
+void riscv32_timer_init(void * handler_func);
+void trap_handler(void *save_frame);
 
 #endif
 

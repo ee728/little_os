@@ -83,30 +83,14 @@ __disable_irq:
     csrs mstatus, a0
     ret
 
-/*
-* 初始化一个任务的任务栈
-* 输入参数为：执行函数的地址，mepc的值应该设置为执行函数地址
-*/
-__trap_start:
+    .section .text.enter
+    .global __trap_vector, trap_handler
 
-
-/*初始化定时器中断*/
-__timer_init:
-    la t0, __trap_vector    /* t0 = 汇编 函数 __trap_vector 的地址           */
-    csrw mtvec, t0         /* mtvec = t0，中断来了硬件跳转到 trap_handler */
-    li a0, 0x80            /* a0 = 0x80  (= MTIE, bit 7)              */
-    csrs mie, a0           /* mie.MTIE 置 1，使能 M 模式定时器中断      */
-    li a0, 0x8             /* a0 = 0x8   (= MIE,  bit 3)              */
-    csrs mstatus, a0       /* mstatus.MIE 置 1，使能全局中断            */
-    ret
-
-/*中断向量，进入中断处理函数之前需要先保存所有寄存器，进入中断相当于进入一个新线程*/
 __trap_vector:
-    addi sp,sp,-132
-    SAVE_ALL_REGISTERS  /*保存所有寄存器，准备进入新函数*/
+    addi sp, sp, -132
+    SAVE_ALL_REGISTERS
+    mv a0, sp
     call trap_handler
-    RESTORE_ALL_REGISTERS   /*恢复所有寄存器，准备调用mret返回初始上下文*/
-    addi sp,sp,132
+    RESTORE_ALL_REGISTERS
+    addi sp, sp, 132
     mret
-
-/*进阶版，进入中断处理函数之后开始切换到新的中断上下文*/

@@ -84,34 +84,19 @@ _end:
 
 
 ctx_start:
-    addi sp,sp,-128
+    addi sp,sp,-132
     SAVE_ALL_REGISTERS
     sw sp,0(a0)
     mv sp,a1
     RESTORE_ALL_REGISTERS
-    addi sp,sp,128
+    addi sp,sp,132
     ret
 
 ctx_switch:
-    addi sp,sp,-128
+    addi sp,sp,-132
     SAVE_ALL_REGISTERS
     sw sp,0(a0)
     mv sp,a1
     RESTORE_ALL_REGISTERS
-    addi sp,sp,128
+    addi sp,sp,132
     ret
-
-trap_vector:
-    addi sp,sp,-132
-    SAVE_ALL_REGISTERS
-    csrr t0, mepc
-    sw   t0, 124(sp)
-    csrr a0, mcause
-    mv   a1, sp
-    call trap_handler
-    mv   sp, a0
-    lw   t0, 124(sp)
-    csrw mepc, t0
-    RESTORE_ALL_REGISTERS
-    addi sp, sp, 132
-    mret
