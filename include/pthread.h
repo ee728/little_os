@@ -1,9 +1,20 @@
 #ifndef PTHREAD_H
 #define PTHREAD_H
 
+#include "sys/_intsup.h"
+#include "sys/_types.h"
 #include "sys/queue.h"
 
 struct task_context;
+
+enum thread_state {
+	THREAD_UNUSED,
+	THREAD_READY,
+	THREAD_RUNNING,
+	THREAD_BLOCKED,
+	THREAD_SUSPENDED,
+	THREAD_EXITED,
+};
 
 
 typedef void * (*task_func)(void *arg);
@@ -20,22 +31,26 @@ struct task_context_ops {
 };
 
 struct task_context {
+    unsigned long * sp;
     unsigned char * stack;
     unsigned long stack_size;
     void * arg;
     void * retval;
     task_func thread;
-    struct task_context_ops ops;
+    void * arch_data;
+    struct task_context_ops * ops;
 };
 
 struct task_info {
     struct task_context * ctx;
     unsigned int tid;
+    enum thread_state status;
+    unsigned int priority;
+    unsigned long long tick;
     TAILQ_ENTRY(task_info) runq_link;
-    int status;
 };
 
-struct task_info * task_create(task_func thread,void * arg,unsigned long stack_size);
+struct task_info * task_create(task_func thread,unsigned int priority,void * arg,unsigned long stack_size);
 void task_destroy(struct task_info *task);
 
 

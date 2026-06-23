@@ -4,6 +4,8 @@
 #include "sys/cdefs.h"
 #include <stdio.h>
 #include <string.h>
+#include "sched.h"
+
 
 #define TICK_INTERVAL 500000
 
@@ -12,6 +14,7 @@
 #define CLINT_MTIME     (CLINT_BASE + 0xbff8)
 
 extern struct task_info *task;
+extern struct task_info *task2;
 
 unsigned long long riscv32_get_mtime(void)
 {
@@ -41,7 +44,10 @@ void riscv32_timer_init(void * handler_func)
 {
     (void)handler_func;
     extern char __trap_vector;
-    asm("csrw mtvec, %0" : : "r"(&__trap_vector));
+    if(handler_func == NULL)
+        asm("csrw mtvec, %0" : : "r"(&__trap_vector));
+    else
+        asm("csrw mtvec, %0" : : "r"(handler_func));
     riscv32_set_next_mtimecmp();
     asm("csrs mie, %0" : : "r"(0x880));
     asm("csrs mstatus, %0" : : "r"(0x8));
@@ -49,34 +55,19 @@ void riscv32_timer_init(void * handler_func)
 
 static struct task_info *current = NULL;
 
-void trap_handler(void *save_frame)
+void *trap_handler(void *save_frame)
 {
     riscv32_set_next_mtimecmp();
     if (!current) {
         /* First tick: switch from main to test task */
-        current = task;
-        if (current && current->ctx) {
-            unsigned long *src = (unsigned long *)(current->ctx->stack
-                              + current->ctx->stack_size) - 33;
-            memcpy(save_frame, src, 132);
-            ((unsigned long *)save_frame)[29] = (unsigned long)current;
-        }
-        return;
+        current = MLFQ_sched_ops.ops.get_current_task(&MLFQ_sched_ops.ops);
+        return current->ctx->sp;
     }
 
-    /* Save current context to this task's ctx save frame */
-    if (current && current->ctx) {
-        unsigned long *dst = (unsigned long *)(current->ctx->stack
-                              + current->ctx->stack_size) - 33;
-        memcpy(dst, save_frame, 132);
-    }
+    /* Save current sp to current task's ctx */
+    current->ctx->sp = (unsigned long *)save_frame;
+    current = MLFQ_sched_ops.ops.get_next_task(&MLFQ_sched_ops.ops);
 
-    /* Restore same task (preemptive time-slice, single task demo)
-     * TODO: replace with scheduler for multi-tasking */
-    if (current && current->ctx) {
-        unsigned long *src = (unsigned long *)(current->ctx->stack
-                              + current->ctx->stack_size) - 33;
-        memcpy(save_frame, src, 132);
-        ((unsigned long *)save_frame)[29] = (unsigned long)current;
-    }
+    /* TODO: scheduler picks next task here */
+    return current->ctx->sp;
 }

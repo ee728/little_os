@@ -1,6 +1,7 @@
 #include "riscv32_os.h"
 #include "pthread.h"
 #include "stdlib.h"
+#include <stdint.h>
 #include <string.h>
 
 // ── Architecture-specific: raw save frame (132 bytes / 33 words) ──
@@ -111,38 +112,37 @@ void riscv32_task_stack_restore(unsigned long *sp)
     );
 }
 
-// ── Context wrappers (arch-independent) ──
-
 void riscv32_context_init(struct task_context *ctx, task_func thread, void *arg, unsigned long stack_size)
 {
     ctx->thread = thread;
     ctx->arg = arg;
     ctx->stack_size = stack_size;
-    ctx->ops = riscv32_ops;
+    ctx->ops = &riscv32_ops;
     ctx->retval = NULL;
     ctx->stack = malloc(stack_size);
+    ctx->arch_data = malloc(sizeof(uintptr_t)*32);
     memset(ctx->stack, 0, stack_size);
 
-    unsigned long *sp = (unsigned long *)(ctx->stack + stack_size) - 33;
-    riscv32_task_stack_init(sp, thread, arg);
+    ctx->sp = (unsigned long *)(ctx->stack + stack_size) - 33;
+    riscv32_task_stack_init(ctx->sp, thread, arg);
 }
 
 void riscv32_context_save(struct task_context *ctx)
 {
-    unsigned long *sp = (unsigned long *)(ctx->stack + ctx->stack_size) - 33;
-    riscv32_task_stack_save(sp);
+    riscv32_task_stack_save(ctx->sp);
 }
 
 void riscv32_context_restore(struct task_context *ctx)
 {
-    unsigned long *sp = (unsigned long *)(ctx->stack + ctx->stack_size) - 33;
-    riscv32_task_stack_restore(sp);     // 永不返回
+    riscv32_task_stack_restore(ctx->sp);     // 永不返回
 }
 
 void riscv32_context_destroy(struct task_context *ctx)
 {
     free(ctx->stack);
+    free(ctx->arch_data);
     ctx->stack = NULL;
+    ctx->arch_data = NULL;
     ctx->stack_size = 0;
     ctx->thread = NULL;
     ctx->arg = NULL;

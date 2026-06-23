@@ -1,5 +1,5 @@
     .section .text.enter
-    .global __timer_init, __trap_vector, __enable_irq, __disable_irq, __trap_start
+    .global __timer_init, __trap_vector, __enable_irq, __disable_irq, __trap_start, __trap_vector, trap_handler
 
 .macro RESTORE_ALL_REGISTERS
     lw ra, 0(sp)
@@ -83,14 +83,12 @@ __disable_irq:
     csrs mstatus, a0
     ret
 
-    .section .text.enter
-    .global __trap_vector, trap_handler
-
 __trap_vector:
     addi sp, sp, -132
-    SAVE_ALL_REGISTERS
+    SAVE_ALL_REGISTERS  /* 保存上下文到栈顶 */
     mv a0, sp
-    call trap_handler
+    call trap_handler   /* 返回新任务的 save frame 基址 (a0) */
+    mv sp, a0           /* 切换 sp 到新任务的 save frame，在riscv32中返回值同样保存在a0中 */
     RESTORE_ALL_REGISTERS
     addi sp, sp, 132
     mret
