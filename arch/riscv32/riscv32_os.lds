@@ -36,9 +36,11 @@ SECTIONS
 	} >ram :ram
 
 	.bss (NOLOAD): ALIGN(8) {
+		PROVIDE(__bss_start = .);
 		*(.sbss*)
 		*(.bss .bss.*)
 		*(COMMON)
+		PROVIDE(__bss_end = .);
 	} >ram :ram
 
 	.heap (NOLOAD): ALIGN(8) {

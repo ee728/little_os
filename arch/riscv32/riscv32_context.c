@@ -120,7 +120,6 @@ void riscv32_context_init(struct task_context *ctx, task_func thread, void *arg,
     ctx->ops = &riscv32_ops;
     ctx->retval = NULL;
     ctx->stack = malloc(stack_size);
-    ctx->arch_data = malloc(sizeof(uintptr_t)*32);
     memset(ctx->stack, 0, stack_size);
 
     ctx->sp = (unsigned long *)(ctx->stack + stack_size) - 33;
@@ -140,9 +139,7 @@ void riscv32_context_restore(struct task_context *ctx)
 void riscv32_context_destroy(struct task_context *ctx)
 {
     free(ctx->stack);
-    free(ctx->arch_data);
     ctx->stack = NULL;
-    ctx->arch_data = NULL;
     ctx->stack_size = 0;
     ctx->thread = NULL;
     ctx->arg = NULL;

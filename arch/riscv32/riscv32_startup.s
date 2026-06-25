@@ -5,6 +5,15 @@ _start:
 	li sp, 0x80400000
     la   t0, __current_sp
     sw   sp, 0(t0)
+
+	/* Zero BSS */
+    la   t0, __bss_start
+    la   t1, __bss_end
+1:
+    sw   zero, 0(t0)
+    addi t0, t0, 4
+    bltu t0, t1, 1b
+
 	call main
 
 _end:

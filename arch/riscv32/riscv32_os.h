@@ -19,7 +19,12 @@ extern struct task_context_ops riscv32_ops;
 
 unsigned long long riscv32_get_mtime(void);
 void riscv32_set_next_mtimecmp(void);
-void riscv32_timer_init(void * handler_func);
+void riscv32_vector_init(void);
+void riscv32_enable_timer_interrupt(void);
+void riscv32_enable_irq(void);
+void riscv32_disable_irq(void);
+void riscv32_yield(void);
+
 void *trap_handler(void *save_frame);
 
 #endif

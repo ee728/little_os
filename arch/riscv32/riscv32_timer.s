@@ -1,5 +1,5 @@
     .section .text.enter
-    .global __timer_init, __trap_vector, __enable_irq, __disable_irq, __trap_start, __trap_vector, trap_handler
+    .global __timer_init, __trap_vector, __trap_start, __trap_vector, trap_handler
 
 .macro RESTORE_ALL_REGISTERS
     lw ra, 0(sp)
@@ -72,16 +72,6 @@
     csrr t0,mepc
     sw t0, 124(sp)    /*对于中断而言需要保存这个寄存器，它保存的是进入中断前pc指针指向的位置，与mret函数配合使用*/
 .endm
-
-__enable_irq:
-    li a0, 0x8             /* a0 = 0x8   (= MIE,  bit 3)              */
-    csrs mstatus, a0       /* mstatus.MIE 置 1，使能全局中断            */
-    ret
-
-__disable_irq:
-    li a0, 0
-    csrs mstatus, a0
-    ret
 
 __trap_vector:
     addi sp, sp, -132

@@ -1,6 +1,8 @@
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include "pthread.h"
+#include "sys/_intsup.h"
 #include "sys/_types.h"
 #include "riscv32_os.h"
 #include "sys/queue.h"
@@ -25,6 +27,8 @@ struct task_info * task_create(task_func thread,unsigned int priority,void * arg
     ctx->ops = &riscv32_ops;
     task->ctx = ctx;
     task->ctx->ops->init(task->ctx, thread, arg, stack_size);
+    task->wakeup_tick = 0;
+    task->condition = false;
 
     MLFQ_sched_ops.ops.add_task(&MLFQ_sched_ops.ops, task);
     return task;
@@ -35,4 +39,34 @@ void task_destroy(struct task_info * task)
     task->ctx->ops->destroy(task->ctx);
     free(task->ctx);
     free(task);
+}
+
+void task_sleep(unsigned long long ticks)
+{
+    riscv32_disable_irq();
+    MLFQ_sched_ops.ops.sleep_task(&MLFQ_sched_ops.ops, ticks);
+    riscv32_enable_irq();
+    riscv32_yield();
+}
+
+void task_suspend(struct task_info * task)
+{
+    /* TODO: implement */
+}
+
+void task_delay(struct task_info * task, unsigned long long ticks)
+{
+    /* TODO: implement */
+}
+
+int task_wakeup(struct task_info * task)
+{
+    /* TODO: implement */
+    return 0;
+}
+
+int task_resume(struct task_info * task)
+{
+    /* TODO: implement */
+    return 0;
 }
