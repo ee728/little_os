@@ -5,9 +5,8 @@
 #include "pthread.h"
 #include "syscall.h"
 
-#define MTIE 0x80   // bit 7
-#define MIE  0x8    // bit 3
-
+#define MTIE 0x80 // bit 7
+#define MIE 0x8 // bit 3
 
 #define REG_WRITE_HI(addr, val) *(volatile unsigned long *)(addr + 4) = (val)
 #define REG_WRITE_LO(addr, val) *(volatile unsigned long *)(addr) = (val)

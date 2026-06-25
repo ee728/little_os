@@ -16,16 +16,23 @@ char *_sbrk(int size)
 
 void terminal_write(const char *str, int len)
 {
-	for (int i = 0; i < len; i++)
-	{
+	for (int i = 0; i < len; i++) {
 		*(char *)(0x10000000UL) = str[i];
 	}
 }
 
-
-int _close(int file) { return -1; }
-int _lseek(int file, int ptr, int dir) { return 0; }
-int _read(int file, char *ptr, int len) { return 0; }
+int _close(int file)
+{
+	return -1;
+}
+int _lseek(int file, int ptr, int dir)
+{
+	return 0;
+}
+int _read(int file, char *ptr, int len)
+{
+	return 0;
+}
 
 int _write(int file, char *ptr, int len)
 {
@@ -54,29 +61,25 @@ static void put_unsigned(__uint32_t num, int base, int is_upper)
 	char buf[12]; // uint32 最大 10 位十进制 / 8 位十六进制
 	int i = 0;
 
-	if (num == 0)
-	{
+	if (num == 0) {
 		put_char('0');
 		return;
 	}
 
-	while (num > 0)
-	{
+	while (num > 0) {
 		buf[i++] = digits[num % base];
 		num /= base;
 	}
 
 	// 反向输出
-	while (--i >= 0)
-	{
+	while (--i >= 0) {
 		put_char(buf[i]);
 	}
 }
 
 static void put_signed(__int32_t num)
 {
-	if (num < 0)
-	{
+	if (num < 0) {
 		put_char('-');
 		num = -num;
 	}
@@ -88,17 +91,14 @@ int printf(const char *fmt, ...)
 	va_list args;
 	va_start(args, fmt);
 
-	while (*fmt)
-	{
-		if (*fmt != '%')
-		{
+	while (*fmt) {
+		if (*fmt != '%') {
 			put_char(*fmt++);
 			continue;
 		}
 
 		fmt++; // 跳过 '%'
-		switch (*fmt)
-		{
+		switch (*fmt) {
 		case 'd':
 		case 'i':
 			put_signed(va_arg(args, __int32_t));
@@ -133,7 +133,6 @@ int printf(const char *fmt, ...)
 	va_end(args);
 	return 0;
 }
-
 
 size_t strlen(const char *s)
 {
